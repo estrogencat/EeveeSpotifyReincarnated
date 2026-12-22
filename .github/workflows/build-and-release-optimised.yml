@@ -366,7 +366,7 @@ jobs:
                    --dylib extra_dylibs/zxPluginsInject.dylib
           echo "PATCHED_IPA=$PATCHED_OUT" >> "$GITHUB_ENV"
 
-      - name: Bundle the Pixie download manager (Spotify 9.2.0 and 9.2.2)
+      - name: Bundle the Pixie download manager
         run: |
           set -eo pipefail
 
@@ -379,16 +379,21 @@ jobs:
           BUILD=NativeDownloads/tools/build_eevee_9192.py
           VALIDATE=NativeDownloads/tools/validate_eevee_9192.py
 
-          # one target profile per spotify build; the committed headers are 9.2.0's.
-          export PIXIE_TARGET="targets/spotify-${SPOTIFY_VERSION}.json"
-          [ -f "NativeDownloads/$PIXIE_TARGET" ] || skip "no pixie target for spotify ${SPOTIFY_VERSION:-unknown}"
+          # a version with its own target profile gets all of pixie, anything else is patched by code shape
+          GENERIC=""
+          if [ -f "NativeDownloads/targets/spotify-${SPOTIFY_VERSION}.json" ]; then
+            export PIXIE_TARGET="targets/spotify-${SPOTIFY_VERSION}.json"
+          else
+            GENERIC=--generic
+            echo "::notice::no pixie target for spotify ${SPOTIFY_VERSION:-unknown}, patching by code shape (no export)"
+          fi
           if ! xcrun --sdk iphoneos --show-sdk-path >/dev/null 2>&1; then
             skip "no iphoneos sdk on this runner"
           fi
 
           EEVEE_DYLIB=$(find "$RUNNER_TEMP/deb-extract" -name 'EeveeSpotify.dylib' | head -1)
           [ -n "$EEVEE_DYLIB" ] || skip "no EeveeSpotify.dylib in the deb"
-          python3 NativeDownloads/tools/port/regenerate_headers.py || skip "could not write the headers for $PIXIE_TARGET"
+          [ -n "$GENERIC" ] || python3 NativeDownloads/tools/port/regenerate_headers.py || skip "could not write the headers for $PIXIE_TARGET"
           # advisory only: the build script re-checks the headers, the spotify version and
           # binary uuid, and signs and validates what it makes.
           python3 "$VALIDATE" || warn "pixie source validation failed - building anyway"
@@ -400,8 +405,16 @@ jobs:
             mkdir -p "$RUNNER_TEMP/pixie"
             out="$RUNNER_TEMP/pixie/$name"
             report="$RUNNER_TEMP/pixie-$name.json"
-            if python3 "$BUILD" "$ipa" --eevee-dylib "$EEVEE_DYLIB" --output "$out" > "$report"; then
+            if python3 "$BUILD" $GENERIC "$ipa" --eevee-dylib "$EEVEE_DYLIB" --output "$out" > "$report"; then
               mv -f "$out" "$ipa"
+              # offline lyrics come with the target profiles, code-shape builds add them separately
+              if [ -n "$GENERIC" ]; then
+                if python3 NativeDownloads/tools/package_lyrics_viewer.py "$ipa" --output "$RUNNER_TEMP/pixie/lyrics-$name" > /dev/null; then
+                  mv -f "$RUNNER_TEMP/pixie/lyrics-$name" "$ipa"
+                else
+                  warn "offline lyrics could not be added to $name"
+                fi
+              fi
               if unzip -l "$ipa" | grep -q SpotifyAudioProbe.dylib; then
                 echo "pixie bundled into $name"
               else
@@ -896,7 +909,7 @@ jobs:
 
           echo "PATCHED_IPA=$PATCHED_OUT" >> "$GITHUB_ENV"
 
-      - name: Bundle the Pixie download manager (Spotify 9.2.0 and 9.2.2)
+      - name: Bundle the Pixie download manager
         run: |
           set -eo pipefail
 
@@ -911,16 +924,21 @@ jobs:
           BUILD=NativeDownloads/tools/build_eevee_9192.py
           VALIDATE=NativeDownloads/tools/validate_eevee_9192.py
 
-          # one target profile per spotify build; the committed headers are 9.2.0's.
-          export PIXIE_TARGET="targets/spotify-${SPOTIFY_VERSION}.json"
-          [ -f "NativeDownloads/$PIXIE_TARGET" ] || skip "no pixie target for spotify ${SPOTIFY_VERSION:-unknown}"
+          # a version with its own target profile gets all of pixie, anything else is patched by code shape
+          GENERIC=""
+          if [ -f "NativeDownloads/targets/spotify-${SPOTIFY_VERSION}.json" ]; then
+            export PIXIE_TARGET="targets/spotify-${SPOTIFY_VERSION}.json"
+          else
+            GENERIC=--generic
+            echo "::notice::no pixie target for spotify ${SPOTIFY_VERSION:-unknown}, patching by code shape (no export)"
+          fi
           if ! xcrun --sdk iphoneos --show-sdk-path >/dev/null 2>&1; then
             skip "no iphoneos sdk on this runner"
           fi
 
           EEVEE_DYLIB=$(find "$RUNNER_TEMP/deb-extract" -name 'EeveeSpotify.dylib' | head -1)
           [ -n "$EEVEE_DYLIB" ] || skip "no EeveeSpotify.dylib in the deb"
-          python3 NativeDownloads/tools/port/regenerate_headers.py || skip "could not write the headers for $PIXIE_TARGET"
+          [ -n "$GENERIC" ] || python3 NativeDownloads/tools/port/regenerate_headers.py || skip "could not write the headers for $PIXIE_TARGET"
           # advisory only: the build script re-checks the headers, the spotify version and
           # binary uuid, and signs and validates what it makes.
           python3 "$VALIDATE" || warn "pixie source validation failed - building anyway"
@@ -932,8 +950,16 @@ jobs:
             mkdir -p "$RUNNER_TEMP/pixie"
             out="$RUNNER_TEMP/pixie/$name"
             report="$RUNNER_TEMP/pixie-$name.json"
-            if python3 "$BUILD" "$ipa" --eevee-dylib "$EEVEE_DYLIB" --output "$out" > "$report"; then
+            if python3 "$BUILD" $GENERIC "$ipa" --eevee-dylib "$EEVEE_DYLIB" --output "$out" > "$report"; then
               mv -f "$out" "$ipa"
+              # offline lyrics come with the target profiles, code-shape builds add them separately
+              if [ -n "$GENERIC" ]; then
+                if python3 NativeDownloads/tools/package_lyrics_viewer.py "$ipa" --output "$RUNNER_TEMP/pixie/lyrics-$name" > /dev/null; then
+                  mv -f "$RUNNER_TEMP/pixie/lyrics-$name" "$ipa"
+                else
+                  warn "offline lyrics could not be added to $name"
+                fi
+              fi
               if unzip -l "$ipa" | grep -q SpotifyAudioProbe.dylib; then
                 echo "pixie bundled into $name"
               else
@@ -1283,7 +1309,7 @@ jobs:
                    --dylib extra_dylibs/zxPluginsInject.dylib
           echo "PATCHED_IPA=$PATCHED_OUT" >> "$GITHUB_ENV"
 
-      - name: Bundle the Pixie download manager (Spotify 9.2.0 and 9.2.2)
+      - name: Bundle the Pixie download manager
         run: |
           set -eo pipefail
 
@@ -1298,16 +1324,21 @@ jobs:
           BUILD=NativeDownloads/tools/build_eevee_9192.py
           VALIDATE=NativeDownloads/tools/validate_eevee_9192.py
 
-          # one target profile per spotify build; the committed headers are 9.2.0's.
-          export PIXIE_TARGET="targets/spotify-${SPOTIFY_VERSION}.json"
-          [ -f "NativeDownloads/$PIXIE_TARGET" ] || skip "no pixie target for spotify ${SPOTIFY_VERSION:-unknown}"
+          # a version with its own target profile gets all of pixie, anything else is patched by code shape
+          GENERIC=""
+          if [ -f "NativeDownloads/targets/spotify-${SPOTIFY_VERSION}.json" ]; then
+            export PIXIE_TARGET="targets/spotify-${SPOTIFY_VERSION}.json"
+          else
+            GENERIC=--generic
+            echo "::notice::no pixie target for spotify ${SPOTIFY_VERSION:-unknown}, patching by code shape (no export)"
+          fi
           [ -x "$BIN/ldid" ] || skip "no theos linux toolchain under $THEOS"
           ls "$THEOS"/sdks/iPhoneOS*.sdk >/dev/null 2>&1 || skip "no iphoneos sdk under $THEOS/sdks"
           command -v clang >/dev/null 2>&1 || skip "no system clang to compile the companion"
 
           EEVEE_DYLIB=$(find "$RUNNER_TEMP/deb-extract" -name 'EeveeSpotify.dylib' | head -1)
           [ -n "$EEVEE_DYLIB" ] || skip "no EeveeSpotify.dylib in the deb"
-          python3 NativeDownloads/tools/port/regenerate_headers.py || skip "could not write the headers for $PIXIE_TARGET"
+          [ -n "$GENERIC" ] || python3 NativeDownloads/tools/port/regenerate_headers.py || skip "could not write the headers for $PIXIE_TARGET"
           # advisory only: the build script re-checks the headers, the spotify version and
           # binary uuid, and signs and validates what it makes.
           python3 "$VALIDATE" || warn "pixie source validation failed - building anyway"
@@ -1320,8 +1351,16 @@ jobs:
             mkdir -p "$RUNNER_TEMP/pixie"
             out="$RUNNER_TEMP/pixie/$name"
             report="$RUNNER_TEMP/pixie-$name.json"
-            if python3 "$BUILD" "$ipa" --eevee-dylib "$EEVEE_DYLIB" --output "$out" > "$report"; then
+            if python3 "$BUILD" $GENERIC "$ipa" --eevee-dylib "$EEVEE_DYLIB" --output "$out" > "$report"; then
               mv -f "$out" "$ipa"
+              # offline lyrics come with the target profiles, code-shape builds add them separately
+              if [ -n "$GENERIC" ]; then
+                if python3 NativeDownloads/tools/package_lyrics_viewer.py "$ipa" --output "$RUNNER_TEMP/pixie/lyrics-$name" > /dev/null; then
+                  mv -f "$RUNNER_TEMP/pixie/lyrics-$name" "$ipa"
+                else
+                  warn "offline lyrics could not be added to $name"
+                fi
+              fi
               if unzip -l "$ipa" | grep -q SpotifyAudioProbe.dylib; then
                 echo "pixie bundled into $name"
                 bundled=$((bundled + 1))
@@ -1901,7 +1940,7 @@ jobs:
 
           echo "PATCHED_IPA=$PATCHED_OUT" >> "$GITHUB_ENV"
 
-      - name: Bundle the Pixie download manager (Spotify 9.2.0 and 9.2.2)
+      - name: Bundle the Pixie download manager
         run: |
           set -eo pipefail
 
@@ -1918,16 +1957,21 @@ jobs:
           BUILD=NativeDownloads/tools/build_eevee_9192.py
           VALIDATE=NativeDownloads/tools/validate_eevee_9192.py
 
-          # one target profile per spotify build; the committed headers are 9.2.0's.
-          export PIXIE_TARGET="targets/spotify-${SPOTIFY_VERSION}.json"
-          [ -f "NativeDownloads/$PIXIE_TARGET" ] || skip "no pixie target for spotify ${SPOTIFY_VERSION:-unknown}"
+          # a version with its own target profile gets all of pixie, anything else is patched by code shape
+          GENERIC=""
+          if [ -f "NativeDownloads/targets/spotify-${SPOTIFY_VERSION}.json" ]; then
+            export PIXIE_TARGET="targets/spotify-${SPOTIFY_VERSION}.json"
+          else
+            GENERIC=--generic
+            echo "::notice::no pixie target for spotify ${SPOTIFY_VERSION:-unknown}, patching by code shape (no export)"
+          fi
           [ -x "$BIN/ldid" ] || skip "no theos linux toolchain under $THEOS"
           ls "$THEOS"/sdks/iPhoneOS*.sdk >/dev/null 2>&1 || skip "no iphoneos sdk under $THEOS/sdks"
           command -v clang >/dev/null 2>&1 || skip "no system clang to compile the companion"
 
           EEVEE_DYLIB=$(find "$RUNNER_TEMP/deb-extract" -name 'EeveeSpotify.dylib' | head -1)
           [ -n "$EEVEE_DYLIB" ] || skip "no EeveeSpotify.dylib in the deb"
-          python3 NativeDownloads/tools/port/regenerate_headers.py || skip "could not write the headers for $PIXIE_TARGET"
+          [ -n "$GENERIC" ] || python3 NativeDownloads/tools/port/regenerate_headers.py || skip "could not write the headers for $PIXIE_TARGET"
           # advisory only: the build script re-checks the headers, the spotify version and
           # binary uuid, and signs and validates what it makes.
           python3 "$VALIDATE" || warn "pixie source validation failed - building anyway"
@@ -1940,8 +1984,16 @@ jobs:
             mkdir -p "$RUNNER_TEMP/pixie"
             out="$RUNNER_TEMP/pixie/$name"
             report="$RUNNER_TEMP/pixie-$name.json"
-            if python3 "$BUILD" "$ipa" --eevee-dylib "$EEVEE_DYLIB" --output "$out" > "$report"; then
+            if python3 "$BUILD" $GENERIC "$ipa" --eevee-dylib "$EEVEE_DYLIB" --output "$out" > "$report"; then
               mv -f "$out" "$ipa"
+              # offline lyrics come with the target profiles, code-shape builds add them separately
+              if [ -n "$GENERIC" ]; then
+                if python3 NativeDownloads/tools/package_lyrics_viewer.py "$ipa" --output "$RUNNER_TEMP/pixie/lyrics-$name" > /dev/null; then
+                  mv -f "$RUNNER_TEMP/pixie/lyrics-$name" "$ipa"
+                else
+                  warn "offline lyrics could not be added to $name"
+                fi
+              fi
               if unzip -l "$ipa" | grep -q SpotifyAudioProbe.dylib; then
                 echo "pixie bundled into $name"
                 bundled=$((bundled + 1))

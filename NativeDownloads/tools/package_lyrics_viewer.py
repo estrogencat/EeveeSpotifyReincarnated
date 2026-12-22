@@ -5,6 +5,7 @@ import plistlib
 import shutil
 import subprocess
 import tempfile
+import linux_toolchain
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -33,7 +34,10 @@ def patch_ipa(source, output):
             binary.write_bytes(patched)
             binary.chmod(0o755)
             sign_preserving_entitlements(binary, original, Path(temp)/"entitlements.plist")
-            subprocess.run(["xcrun", "dyld_info", "-validate_only", str(binary)], check=True)
+            if linux_toolchain.DARWIN:
+                subprocess.run(["xcrun", "dyld_info", "-validate_only", str(binary)], check=True)
+            else:
+                linux_toolchain.validate(binary)
             patched = binary.read_bytes()
         partial = output.with_suffix(".ipa.partial")
         with partial.open("xb") as target, ZipFile(target, "w") as result:
