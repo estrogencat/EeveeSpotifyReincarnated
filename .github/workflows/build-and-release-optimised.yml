@@ -52,6 +52,11 @@ on:
         default: ""
         required: false
         type: string
+      tweak_branch:
+        description: "Or build the tweak from this branch of this repo (linux runners only)"
+        default: ""
+        required: false
+        type: string
       upload_local:
         description: "Upload to this channel"
         default: true
@@ -1108,8 +1113,14 @@ jobs:
 
           echo "FILE_PREFIX=$PREFIX" >> "$GITHUB_ENV"
 
+      - name: Build the tweak from a branch
+        if: ${{ inputs.tweak_url == '' && inputs.tweak_branch != '' }}
+        uses: ./.github/actions/build-deb-linux
+        with:
+          branch: ${{ inputs.tweak_branch }}
+
       - name: Download tweak artifact if no URL provided
-        if: ${{ inputs.tweak_url == '' }}
+        if: ${{ inputs.tweak_url == '' && inputs.tweak_branch == '' }}
         uses: dawidd6/action-download-artifact@v23
         with:
           github_token: ${{ secrets.PAT }}
@@ -1121,7 +1132,7 @@ jobs:
           path: ${{ github.workspace }}/artifact-temp
 
       - name: Prepare downloaded artifact
-        if: ${{ inputs.tweak_url == '' }}
+        if: ${{ inputs.tweak_url == '' && inputs.tweak_branch == '' }}
         run: |
           pick() { find "$GITHUB_WORKSPACE/artifact-temp" -type f -name "$1" ! -name "*roothide*" | head -n 1; }
           DEB_FILE=$(pick "*_iphoneos-arm64.deb")
@@ -1726,8 +1737,14 @@ jobs:
 
           echo "FILE_PREFIX=$PREFIX" >> "$GITHUB_ENV"
 
+      - name: Build the tweak from a branch
+        if: ${{ inputs.tweak_url == '' && inputs.tweak_branch != '' }}
+        uses: ./.github/actions/build-deb-linux
+        with:
+          branch: ${{ inputs.tweak_branch }}
+
       - name: Download tweak artifact if no URL provided
-        if: ${{ inputs.tweak_url == '' }}
+        if: ${{ inputs.tweak_url == '' && inputs.tweak_branch == '' }}
         uses: dawidd6/action-download-artifact@v23
         with:
           github_token: ${{ secrets.PAT }}
@@ -1739,7 +1756,7 @@ jobs:
           path: ${{ github.workspace }}/artifact-temp
 
       - name: Prepare downloaded artifact
-        if: ${{ inputs.tweak_url == '' }}
+        if: ${{ inputs.tweak_url == '' && inputs.tweak_branch == '' }}
         run: |
           pick() { find "$GITHUB_WORKSPACE/artifact-temp" -type f -name "$1" ! -name "*roothide*" | head -n 1; }
           DEB_FILE=$(pick "*_iphoneos-arm64.deb")

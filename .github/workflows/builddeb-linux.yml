@@ -1,0 +1,45 @@
+name: Build rootless .deb (Linux)
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to build"
+        default: "Master"
+        required: true
+        type: string
+      runner:
+        description: "Runner"
+        default: "linux-self-hosted"
+        required: true
+        type: choice
+        options:
+          - linux-self-hosted
+          - ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ fromJSON(inputs.runner == 'linux-self-hosted' && '["self-hosted","Linux","X64"]' || '["ubuntu-latest"]') }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/linux-prep
+
+      - uses: ./.github/actions/build-deb-linux
+        with:
+          branch: ${{ inputs.branch }}
+
+      - name: Name the .deb
+        run: |
+          version=$(dpkg-deb -f eevee.deb Version)
+          commit=$(git -C tweak-source rev-parse --short HEAD)
+          mv eevee.deb "com.eevee.spotify_${version}_${commit}_iphoneos-arm64.deb"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EeveeSpotify-DEBS
+          path: com.eevee.spotify_*.deb
+          if-no-files-found: error

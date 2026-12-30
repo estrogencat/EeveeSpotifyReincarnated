@@ -1,0 +1,52 @@
+name: Build the tweak's .deb on linux
+description: >
+  Builds a branch of this repository into eevee.deb in the workspace, with the
+  scripts in Tools/Linux of the branch the workflow runs from. The toolchain (about
+  2.6 GB to download) is kept in the runner's tool cache, so only a runner's first
+  build has to get it. Call linux-prep first.
+
+inputs:
+  branch:
+    description: The branch to build. It needs none of the linux files itself.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.branch }}
+        path: tweak-source
+
+    - name: Check what the build needs on the host
+      shell: bash
+      run: |
+        set -eo pipefail
+        missing=""
+        for tool in make:make g++:build-essential fakeroot:fakeroot bsdtar:libarchive-tools; do
+          command -v "${tool%%:*}" >/dev/null 2>&1 || missing="$missing ${tool#*:}"
+        done
+        have=$(/sbin/ldconfig -p)
+        for lib in libcurl.so.4:libcurl4 libncurses.so.6:libncurses6 libsqlite3.so.0:libsqlite3-0; do
+          [[ "$have" == *"${lib%%:*}"* ]] || missing="$missing ${lib#*:}"
+        done
+        [ -z "$missing" ] && exit 0
+        if sudo -n true 2>/dev/null; then
+          sudo apt-get update -qq && sudo apt-get install -y -qq $missing
+        else
+          echo "::error::missing on this runner - run this on the host once: sudo apt-get install -y$missing"
+          exit 1
+        fi
+
+    - name: Build the .deb
+      shell: bash
+      run: |
+        set -eo pipefail
+        theos="$RUNNER_TOOL_CACHE/eevee-theos"
+        Tools/Linux/setup-theos.sh "$theos"
+        # the deb bundles cyan's Orion.framework
+        python3 -m pip install --quiet --upgrade --break-system-packages \
+          git+https://github.com/asdfzxcvbn/pyzule-rw.git
+        cd tweak-source
+        "$GITHUB_WORKSPACE/Tools/Linux/build-deb.sh" "$theos"
+        mv packages/*.deb "$GITHUB_WORKSPACE/eevee.deb"
