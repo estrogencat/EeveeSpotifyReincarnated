@@ -384,11 +384,11 @@ final class SpeedPitchMenuView: UIView {
     }
 
     private static func followedSemitones(_ speed: Double) -> Double {
-        let notch = (12 * log2(speed)).rounded()
+        let notch = (24 * log2(speed)).rounded() / 2
         return ValuePrompt.hundredths(pow(2, notch / 12)) == ValuePrompt.hundredths(speed) ? notch : (120 * log2(speed)).rounded() / 10
     }
 
-    // whole semitones without decimals, a typed fraction with them.
+    // whole semitones without decimals, a fraction with them.
     private static func pitchText(_ pitch: Double) -> String {
         pitch == 0 ? "0" : "speed_pitch_semitones".localizeWithFormat((pitch < 0 ? "" : "+") + ValuePrompt.plain(pitch))
     }

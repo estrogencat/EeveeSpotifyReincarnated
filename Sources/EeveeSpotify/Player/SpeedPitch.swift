@@ -45,9 +45,9 @@ enum SpeedPitch {
         EeveeSpeedPitchSetPitchFollowsSpeed(follows)
     }
 
-    // to the slider's step, exactly 1 at normal so the engine can take itself out.
+    // to the slider's step (half a semitone while pitch follows), exactly 1 at normal so the engine can take itself out.
     static func snapped(_ value: Double, semitones: Bool) -> Double {
-        if semitones { return pow(2, (12 * log2(value)).rounded() / 12) }
+        if semitones { return pow(2, (24 * log2(value)).rounded() / 24) }
         return ValuePrompt.hundredths((value / speedStep).rounded() * speedStep)
     }
 
