@@ -37,14 +37,6 @@
           "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/1.0.0-beta.20-LG-2026-12-07-19-35-04/EeveeSpotify-9.2.2-ESR-1.0.0-beta.20-LG-patched.ipa",
           "buildVersion": "920202587",
           "minOSVersion": "26.0"
-        },
-        {
-          "version": "9.1.90",
-          "date": "2026-11-24T03:29:26Z",
-          "size": 137419047,
-          "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/1.0.0-beta.17-LG-2026-11-24-03-23-02/EeveeSpotify-9.1.90-ESR-1.0.0-beta.17-LG-patched.ipa",
-          "buildVersion": "919000000",
-          "minOSVersion": "26.0"
         }
       ],
       "appPermissions": {
@@ -95,14 +87,6 @@
           "size": 125670144,
           "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/1.0.0-beta.20-LG-2026-12-07-19-35-04/EeveeSpotify-9.2.2-ESR-1.0.0-beta.20-LG.ipa",
           "buildVersion": "920202587",
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "9.1.90",
-          "date": "2026-11-24T03:29:26Z",
-          "size": 129994354,
-          "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/1.0.0-beta.17-LG-2026-11-24-03-23-02/EeveeSpotify-9.1.90-ESR-1.0.0-beta.17-LG.ipa",
-          "buildVersion": "919000000",
           "minOSVersion": "26.0"
         }
       ],
@@ -255,14 +239,6 @@
           "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/7.6.0-2026-12-30-10-04-02/EeveeSpotify-9.2.10-ESR-7.6.0-patched.ipa",
           "buildVersion": "921003040",
           "minOSVersion": "16.0"
-        },
-        {
-          "version": "9.2.2",
-          "date": "2026-12-01T15:38:41Z",
-          "size": 133309707,
-          "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/7.5.1-2026-12-01-15-33-27/EeveeSpotify-9.2.2-ESR-7.5.1-patched.ipa",
-          "buildVersion": "920202587",
-          "minOSVersion": "16.0"
         }
       ],
       "appPermissions": {
@@ -318,14 +294,6 @@
           "size": 142234863,
           "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/7.6.0-2026-12-30-10-04-02/EeveeSpotify-9.2.10-ESR-7.6.0.ipa",
           "buildVersion": "921003040",
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "9.2.2",
-          "date": "2026-12-01T15:38:41Z",
-          "size": 133326143,
-          "downloadURL": "https://github.com/estrogencat/EeveeIPA/releases/download/7.5.1-2026-12-01-15-33-27/EeveeSpotify-9.2.2-ESR-7.5.1.ipa",
-          "buildVersion": "920202587",
           "minOSVersion": "16.0"
         }
       ],
