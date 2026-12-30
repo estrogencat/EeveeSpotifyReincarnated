@@ -51,6 +51,12 @@ jobs:
         run: |
           brew install make dpkg ldid
           echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+          # the Orion.framework the deb bundles comes with cyan
+          python3 -m pip install --upgrade --break-system-packages \
+              git+https://github.com/asdfzxcvbn/pyzule-rw.git
+
+      - name: Install Metal toolchain (karaoke shader compiler)
+        run: xcodebuild -downloadComponent MetalToolchain
 
       - name: Build EeveeSwiftProtobuf.framework (required once)
         run: |
